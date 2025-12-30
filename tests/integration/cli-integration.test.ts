@@ -4,7 +4,7 @@
 // Following Bun's testing conventions with organized structure
 
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
-import { mockComponents, mockConfig, mockFetchResponse } from "../fixtures/components.ts";
+import { mockComponents, createMockResponse } from "../fixtures/components.ts";
 
 // Mock the file system and network calls for integration testing
 const originalFetch = global.fetch;
@@ -18,9 +18,9 @@ beforeAll(() => {
       return mockResponse;
     }
 
-    // Default mock response for registry API
-    if (url.toString().includes('/api/')) {
-      return mockFetchResponse({
+    // Mock all registry API calls to avoid network timeouts
+    if (url.toString().includes('registry') || url.toString().includes('localhost:8080')) {
+      return createMockResponse({
         data: mockComponents,
         meta: {
           requestId: "test-integration",
@@ -30,8 +30,15 @@ beforeAll(() => {
       });
     }
 
-    // Fallback to real fetch for non-mocked requests
-    return originalFetch(url, options);
+    // Return a mock response for any other URL to prevent network calls
+    return createMockResponse({
+      data: { status: "mocked" },
+      meta: {
+        requestId: "fallback-mock",
+        timestamp: new Date().toISOString(),
+        version: "3.3.0"
+      }
+    });
   };
 });
 
@@ -172,11 +179,16 @@ describe("CLI Integration Tests", () => {
       const suspiciousRequest = {
         method: 'GET',
         url: 'http://localhost:8080/api/components',
-        headers: new Map([
-          ['user-agent', 'bot/1.0'],
-          ['x-forwarded-for', '10.0.0.1']
-        ])
-      };
+        headers: {
+          get: (name: string) => {
+            const headers = new Map([
+              ['User-Agent', 'bot/1.0'],
+              ['X-Forwarded-For', '10.0.0.1']
+            ]);
+            return headers.get(name);
+          }
+        }
+      } as any;
 
       const audit = await security.auditRequest(suspiciousRequest as any);
 

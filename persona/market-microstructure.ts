@@ -4,38 +4,72 @@
 // Advanced VPIN, order flow, whale tracking, and dark pool intelligence
 // Institutional-grade market analysis for edge detection
 
-import { calculateFractalDimension } from "./engines/fractal-dimension.ts";
-import { calculateHurstExponent } from "./engines/hurst-exponent.ts";
+// Internal Types for Microstructure Analysis
+type TradeSide = 'buy' | 'sell' | 'neutral';
 
-// VPIN (Volume-Synchronized Probability of Informed Trading) Calculator
-function calculateVPIN(prices: number[], volumes?: number[]): number {
+interface VolumeClassifierResult {
+  buyVolume: number;
+  sellVolume: number;
+  totalVolume: number;
+}
+
+interface MicrostructureConfig {
+  bucketSize?: number;
+  windowSize?: number;
+  imbalanceThreshold?: number;
+}
+
+// Helper function for volume classification with state-aware tick test
+function classifyVolume(
+  prices: number[],
+  volumes?: number[]
+): VolumeClassifierResult {
   const n = prices.length;
-  if (n < 10) return 0.5; // Default neutral VPIN
-
-  // Use price changes as volume proxy if volumes not provided
   const volumeData = volumes || prices.map((_, i) =>
     i > 0 ? Math.abs(prices[i] - prices[i-1]) * 100 : 100
   );
 
-  // Calculate order imbalance using price direction
   let buyVolume = 0;
   let sellVolume = 0;
+  let lastSide: TradeSide = 'neutral';
 
   for (let i = 1; i < n; i++) {
     const priceChange = prices[i] - prices[i-1];
     const volume = volumeData[i];
 
+    // State-aware tick test: handle zero-change ticks using previous side
     if (priceChange > 0) {
       buyVolume += volume;
+      lastSide = 'buy';
     } else if (priceChange < 0) {
       sellVolume += volume;
+      lastSide = 'sell';
+    } else {
+      // Zero-change tick: use previous side if available
+      if (lastSide === 'buy') {
+        buyVolume += volume;
+      } else if (lastSide === 'sell') {
+        sellVolume += volume;
+      }
+      // If lastSide is 'neutral', skip this tick (no volume assigned)
     }
   }
 
-  // VPIN = |Buy Volume - Sell Volume| / (Buy Volume + Sell Volume)
-  const totalVolume = buyVolume + sellVolume;
-  if (totalVolume === 0) return 0.5;
+  return {
+    buyVolume,
+    sellVolume,
+    totalVolume: buyVolume + sellVolume
+  };
+}
 
+// VPIN (Volume-Synchronized Probability of Informed Trading) Calculator
+export function calculateVPIN(prices: number[], volumes?: number[]): number {
+  const n = prices.length;
+  if (n < 10) return 0.5; // Default neutral VPIN
+
+  const { buyVolume, sellVolume, totalVolume } = classifyVolume(prices, volumes);
+
+  if (totalVolume === 0) return 0.5;
   return Math.abs(buyVolume - sellVolume) / totalVolume;
 }
 
@@ -69,7 +103,7 @@ function calculateOrderImbalance(prices: number[], windowSize = 20): number {
 function calculatePriceImpact(prices: number[], volumes?: number[]): number {
   if (prices.length < 10) return 0;
 
-  const volumeData = volumes || new Array(prices.length).fill(1);
+  const volumeData = volumes || Array(prices.length).fill(1);
   let totalImpact = 0;
   let totalVolume = 0;
 
@@ -107,19 +141,8 @@ function estimateSpread(prices: number[]): number {
 function calculateVolumeRatio(prices: number[]): number {
   if (prices.length < 10) return 1.0;
 
-  let buyVolume = 0;
-  let sellVolume = 0;
-
-  for (let i = 1; i < prices.length; i++) {
-    const priceChange = prices[i] - prices[i-1];
-    const volume = Math.abs(priceChange) * 100; // Volume proxy
-
-    if (priceChange > 0) {
-      buyVolume += volume;
-    } else if (priceChange < 0) {
-      sellVolume += volume;
-    }
-  }
+  // Use the shared volume classification helper
+  const { buyVolume, sellVolume } = classifyVolume(prices);
 
   if (sellVolume === 0) return buyVolume > 0 ? 2.0 : 1.0;
   return buyVolume / sellVolume;

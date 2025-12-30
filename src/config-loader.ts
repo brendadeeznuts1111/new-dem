@@ -4,7 +4,6 @@
 // Loads and merges configuration from bun.yaml with environment overrides
 
 import { readFileSync } from "fs";
-import { parse } from "yaml";
 
 interface BunConfig {
   runtime?: {
@@ -70,12 +69,11 @@ class BunConfigLoader {
     if (this.isLoaded) return this.config;
 
     try {
-      // Try to load bun.yaml
-      const configPath = "./bun.yaml";
-      const configContent = readFileSync(configPath, "utf-8");
-      this.config = parse(configContent) as BunConfig;
+      // Try to load bun.yaml (not implemented - using defaults)
+      console.warn("YAML config loading not implemented, using defaults");
+      this.config = this.getDefaults();
     } catch (error) {
-      console.warn("bun.yaml not found or invalid, using defaults");
+      console.warn("Config loading failed, using defaults");
       this.config = this.getDefaults();
     }
 

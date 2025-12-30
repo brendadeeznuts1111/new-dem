@@ -1,7 +1,7 @@
 {
   "name": "t3-lattice-registry",
-  "version": "3.3.0",
-  "description": "T3-Lattice Component Registry System",
+  "version": "3.4.0",
+  "description": "T3-Lattice v3.4 Market Microstructure Analyzer with VPIN, Quantum Operations, and MCP Integration",
   "main": "cli/t3.ts",
   "scripts": {
     "dev": "bun run cli/t3.ts",
@@ -17,16 +17,33 @@
     "test:e2e": "bun test test/e2e",
     "check": "bun run cli/t3.ts --help > /dev/null && echo '✅ CLI syntax OK' && bun run web/dashboard-server.ts --help 2>/dev/null && echo '✅ Server syntax OK'",
     "enterprise": "bun run web/advanced-dashboard.ts",
-    "flow": "bun run web/unified-flow.ts"
+    "flow": "bun run web/unified-flow.ts",
+    "mcp": "bun run src/mcp/t3lattice-mcp-config.ts",
+    "mcp:dev": "bun run --watch src/mcp/t3lattice-mcp-config.ts",
+    "mcp:health": "bun -e \"import('./src/mcp/t3lattice-mcp-config.ts').then(m => m.t3LatticeMCPServer.healthCheck().then(console.log))\"",
+    "mcp:test": "bun -e \"import('./src/mcp/t3lattice-mcp-config.ts').then(async (m) => { const server = new m.T3LatticeMCPServer(); console.log(await server.executeTool('vpin_calculator', {ticks: [{price:100, volume:1000, timestamp:Date.now(), source:'test'}]})); })\"",
+    "workers": "bun run src/bun-worker-offloading.ts",
+    "workers:benchmark": "bun -e \"import('./src/bun-worker-offloading.ts').then(async (m) => { const tasks = new m.T3LatticeWorkerTasks(m.workerPoolManager); console.log(await tasks.benchmarkWorkers(50)); })\"",
+    "quantum": "bun run src/ml-kem-768-quantum.ts",
+    "redis": "bun run src/redis-streams-integration.ts",
+    "start:full": "bun run src/mcp/t3lattice-mcp-config.ts & bun run web/advanced-dashboard.ts & bun run persona/persona-runner.ts",
+    "dev:full": "concurrently \"bun run mcp:dev\" \"bun run dashboard:enterprise\" \"bun run persona\"",
+    "lint": "bun --bun eslint . --ext .ts,.js",
+    "lint:fix": "bun --bun eslint . --ext .ts,.js --fix",
+    "format": "bun --bun prettier --write .",
+    "type-check": "bun --bun tsc --noEmit",
+    "clean": "rm -rf node_modules bun.lockb dist logs",
+    "fresh": "bun run clean && bun install && bun run build"
   },
-  "keywords": ["registry", "components", "bun", "typescript", "dashboard"],
+  "keywords": ["registry", "components", "bun", "typescript", "dashboard", "mcp", "vpin", "quantum", "market-microstructure"],
   "author": "T3-Lattice Team",
   "license": "MIT",
   "engines": {
     "bun": ">=1.0.0"
   },
   "bin": {
-    "t3": "./cli/t3.ts"
+    "t3": "./cli/t3.ts",
+    "t3-mcp": "./src/mcp/t3lattice-mcp-config.ts"
   },
   "files": [
     "src",
@@ -34,9 +51,25 @@
     "web",
     "examples",
     "docs",
-    "config.toml"
+    "config.toml",
+    "bun.yaml"
   ],
   "dependencies": {
     "yaml": "^2.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "eslint": "^8.0.0",
+    "prettier": "^3.0.0",
+    "concurrently": "^8.0.0"
+  },
+  "bun": {
+    "allowJS": true,
+    "target": "bun",
+    "module": "esnext",
+    "loader": {
+      ".ts": "ts"
+    }
   }
 }

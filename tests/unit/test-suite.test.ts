@@ -4,12 +4,12 @@
 // Comprehensive testing with Bun.test
 
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
-import config from "../config.toml" with { type: "toml" };
+import config from "../../config.toml" with { type: "toml" };
 
 // Dynamic imports for core module
 let core: any;
 beforeAll(async () => {
-  core = await import("../src/core.ts");
+  core = await import("../../src/core.ts");
 });
 
 describe("T3-Lattice Registry Core", () => {
@@ -134,13 +134,13 @@ describe("TOML Configuration", () => {
 
 describe("Web Dashboard Server", () => {
   test("should export dashboard functions", async () => {
-    const dashboard = await import("../web/dashboard-server.ts");
+    const dashboard = await import("../../web/dashboard-server.ts");
     expect(typeof dashboard.generateDashboardHTML).toBe("function");
     expect(typeof dashboard.startDashboard).toBe("function");
   });
 
   test("should generate valid HTML", async () => {
-    const { generateDashboardHTML } = await import("../web/dashboard-server.ts");
+    const { generateDashboardHTML } = await import("../../web/dashboard-server.ts");
     const html = generateDashboardHTML("overview");
 
     expect(html).toContain("<!DOCTYPE html>");
@@ -156,9 +156,9 @@ describe("Web Dashboard Server", () => {
 describe("CLI Integration", () => {
   test("should import CLI modules successfully", async () => {
     // Test that CLI modules can be imported without errors
-    await expect(import("../cli/t3.ts")).resolves.toBeDefined();
-    await expect(import("../cli/lattice-cli.ts")).resolves.toBeDefined();
-    await expect(import("../cli/simple-cli.ts")).resolves.toBeDefined();
+    await expect(import("../../cli/t3.ts")).resolves.toBeDefined();
+    await expect(import("../../cli/lattice-cli.ts")).resolves.toBeDefined();
+    await expect(import("../../cli/simple-cli.ts")).resolves.toBeDefined();
   });
 });
 
