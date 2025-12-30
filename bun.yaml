@@ -1,0 +1,114 @@
+# T3-Lattice Registry Configuration
+# Bun YAML Configuration File
+
+# Runtime settings
+runtime:
+  # Enable experimental features for advanced networking
+  experimental: true
+
+# HTTP server configuration
+http:
+  # Default headers for all responses
+  headers:
+    X-Powered-By: "T3-Lattice-Registry/3.3"
+    X-Content-Type-Options: "nosniff"
+    X-Frame-Options: "DENY"
+    X-XSS-Protection: "1; mode=block"
+    Referrer-Policy: "strict-origin-when-cross-origin"
+    Permissions-Policy: "geolocation=(), microphone=(), camera=()"
+
+  # Security headers
+  security:
+    csrf: true
+    hsts: true
+    csp: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+
+# DNS and networking optimization
+networking:
+  # DNS prefetch settings
+  dns:
+    prefetch: true
+    cache_ttl: 300000  # 5 minutes
+    hosts:
+      - "registry.npmjs.org"
+      - "api.github.com"
+      - "bun.sh"
+      - "api.example.com"
+
+  # Connection pooling
+  connection_pool:
+    max_sockets: 256
+    keep_alive: true
+    keep_alive_timeout: 30000
+
+# Cookie configuration
+cookies:
+  # Default cookie settings
+  defaults:
+    http_only: true
+    secure: true
+    same_site: "strict"
+    max_age: 86400  # 24 hours
+
+  # Session cookie
+  session:
+    name: "t3_session"
+    path: "/"
+    domain: "localhost"
+
+  # CSRF cookie
+  csrf:
+    name: "t3_csrf"
+    path: "/"
+    http_only: false  # CSRF tokens need to be readable by JavaScript
+
+# Environment-specific overrides
+development:
+  http:
+    security:
+      csrf: false
+      hsts: false
+
+  cookies:
+    defaults:
+      secure: false
+
+production:
+  http:
+    headers:
+      Strict-Transport-Security: "max-age=31536000; includeSubDomains"
+
+  cookies:
+    defaults:
+      secure: true
+      same_site: "strict"
+
+# Monitoring and metrics
+monitoring:
+  enabled: true
+  endpoints:
+    health: "/health"
+    metrics: "/api/metrics"
+    dns_stats: "/api/dns/stats"
+
+  # Performance thresholds
+  thresholds:
+    response_time_p99: 2000  # 2 seconds
+    error_rate: 0.01  # 1%
+    memory_usage: 0.8  # 80%
+
+# Logging configuration
+logging:
+  level: "info"
+  format: "json"
+  outputs:
+    - "console"
+    - "file:./logs/lattice.log"
+
+# Feature flags
+features:
+  enterprise: true
+  websocket: true
+  dns_prefetch: true
+  security_audit: true
+  metrics_collection: true

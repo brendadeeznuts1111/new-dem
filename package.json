@@ -1,0 +1,42 @@
+{
+  "name": "t3-lattice-registry",
+  "version": "3.3.0",
+  "description": "T3-Lattice Component Registry System",
+  "main": "cli/t3.ts",
+  "scripts": {
+    "dev": "bun run cli/t3.ts",
+    "dashboard": "bun run web/dashboard-server.ts",
+    "dashboard:enterprise": "bun run web/advanced-dashboard.ts",
+    "demo": "bun run examples/demo.ts",
+    "persona": "bun run persona/persona-runner.ts",
+    "persona:cli": "bun run persona/persona-cli.ts",
+    "build": "bun build cli/t3.ts",
+    "test": "bun test",
+    "test:unit": "bun test test/unit",
+    "test:integration": "bun test test/integration",
+    "test:e2e": "bun test test/e2e",
+    "check": "bun run cli/t3.ts --help > /dev/null && echo '✅ CLI syntax OK' && bun run web/dashboard-server.ts --help 2>/dev/null && echo '✅ Server syntax OK'",
+    "enterprise": "bun run web/advanced-dashboard.ts",
+    "flow": "bun run web/unified-flow.ts"
+  },
+  "keywords": ["registry", "components", "bun", "typescript", "dashboard"],
+  "author": "T3-Lattice Team",
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.0.0"
+  },
+  "bin": {
+    "t3": "./cli/t3.ts"
+  },
+  "files": [
+    "src",
+    "cli",
+    "web",
+    "examples",
+    "docs",
+    "config.toml"
+  ],
+  "dependencies": {
+    "yaml": "^2.8.2"
+  }
+}
