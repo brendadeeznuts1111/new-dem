@@ -73,37 +73,11 @@ export function calculateVPIN(prices: number[], volumes?: number[]): number {
   return Math.abs(buyVolume - sellVolume) / totalVolume;
 }
 
-// Order Flow Imbalance Analysis
-function calculateOrderImbalance(prices: number[], windowSize = 20): number {
-  if (prices.length < windowSize) return 0.5;
-
-  let buyOrders = 0;
-  let sellOrders = 0;
-
-  // Analyze price movements for order flow
-  for (let i = windowSize; i < prices.length; i++) {
-    const recentPrices = prices.slice(i - windowSize, i);
-    const currentPrice = prices[i];
-    const avgPrice = recentPrices.reduce((a, b) => a + b, 0) / windowSize;
-
-    if (currentPrice > avgPrice * 1.001) { // Small upward movement
-      buyOrders++;
-    } else if (currentPrice < avgPrice * 0.999) { // Small downward movement
-      sellOrders++;
-    }
-  }
-
-  const totalOrders = buyOrders + sellOrders;
-  if (totalOrders === 0) return 0.5;
-
-  return buyOrders / totalOrders;
-}
-
 // Price Impact Analysis
 function calculatePriceImpact(prices: number[], volumes?: number[]): number {
   if (prices.length < 10) return 0;
 
-  const volumeData = volumes || Array(prices.length).fill(1);
+  const volumeData = volumes || prices.map(() => 1);
   let totalImpact = 0;
   let totalVolume = 0;
 
@@ -135,6 +109,37 @@ function estimateSpread(prices: number[]): number {
 
   // Spread typically correlates with volatility
   return Math.max(0.001, Math.min(0.05, volatility * 0.1));
+}
+
+// Order Flow Imbalance Analysis with adaptive thresholds
+function calculateOrderImbalance(prices: number[], windowSize = 20): number {
+  if (prices.length < windowSize) return 0.5;
+
+  let buyOrders = 0;
+  let sellOrders = 0;
+
+  // Use estimated spread for adaptive thresholds
+  const spread = estimateSpread(prices);
+  const buyThreshold = 1 + (spread * 0.5); // Adaptive upward threshold
+  const sellThreshold = 1 - (spread * 0.5); // Adaptive downward threshold
+
+  // Analyze price movements for order flow
+  for (let i = windowSize; i < prices.length; i++) {
+    const recentPrices = prices.slice(i - windowSize, i);
+    const currentPrice = prices[i];
+    const avgPrice = recentPrices.reduce((a, b) => a + b, 0) / windowSize;
+
+    if (currentPrice > avgPrice * buyThreshold) { // Adaptive upward movement
+      buyOrders++;
+    } else if (currentPrice < avgPrice * sellThreshold) { // Adaptive downward movement
+      sellOrders++;
+    }
+  }
+
+  const totalOrders = buyOrders + sellOrders;
+  if (totalOrders === 0) return 0.5;
+
+  return buyOrders / totalOrders;
 }
 
 // Volume Ratio Analysis (Buy vs Sell Volume)
